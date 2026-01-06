@@ -8,6 +8,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
+import java.util.Map;
 
 public class EventRetriever {
 
@@ -41,11 +42,63 @@ public class EventRetriever {
             );
 
             System.out.println("Number of events returned by github " + eventList.size());
-            if(!eventList.isEmpty()){
-                System.out.println(eventList.get(0).getId());
-            }
+            processEvents(eventList);
+
         } catch (IOException | InterruptedException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    private void processEvents(List<Event> eventList){
+
+        if(eventList.isEmpty()){
+            System.out.println("No recent events");
+            return;
+        }
+
+        for(Event event: eventList){
+            String eventType = event.getType();
+            String userName = event.getActor().get("login").toString();
+            String repoName = event.getRepo().get("name").toString();
+            Map<String, Object> payload = event.getPayload();
+
+            switch(eventType) {
+                case "CommitCommentEvent":
+                    System.out.printf(
+                            "%s performed %s on %s\n", userName, payload.get("action"), repoName
+                    );
+                    break;
+
+                case "CreateEvent":
+                    System.out.printf(
+                            "%s created a %s %s on %s\n", userName, payload.get("ref_type"), payload.get("ref"), repoName
+                    );
+                    break;
+                case "DeleteEvent":
+                    System.out.printf(
+                            "%s deleted a %s %s on %s\n", userName, payload.get("ref_type"), payload.get("ref"), repoName
+                    );
+                    break;
+                case "IssuesEvent":
+                    System.out.printf(
+                            "%s %s an issue on %s\n", userName, payload.get("action"), repoName
+                    );
+                    break;
+                case "PullRequestEvent":
+                    System.out.printf(
+                            "%s %s a pull request on %s\n", userName, payload.get("action"), repoName
+                    );
+                    break;
+                case "PushEvent":
+                    System.out.printf(
+                            "%s pushed changes to %s on %s\n", userName, payload.get("ref"), repoName
+                    );
+                    break;
+                default:
+                    System.out.printf(
+                            "%s performed a %s on %s\n", userName, eventType, repoName
+                    );
+            }
         }
     }
 
